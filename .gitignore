@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.uv-cache/
+.env
+.env.*
+*.log
+.coverage
+.coverage.*
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+*.bundle
+*.receipt.json
+dist/
+build/
