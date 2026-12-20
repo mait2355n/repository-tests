@@ -9,11 +9,14 @@ import sys
 import tempfile
 import time
 import unittest
+from functools import partial
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from mcp.server.fastmcp.exceptions import ToolError
 from semantic_guard.interfaces import mcp_v2
-from semantic_guard.review import ReviewJobStore
+from semantic_guard.review import ReviewJobStore, run_independent_review
+from semantic_guard_workflow.runtime.review import run_codex_exec_review
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "skills/semantic-implementation/references/mcp-contract.md"
@@ -31,6 +34,63 @@ def review(**args):
 
 
 class ReviewExamples(unittest.TestCase):
+    def test_start_requires_explicit_execution_before_job_admission(self):
+        payload = {"phase": "audit_plan", "candidate": "確認用の本文"}
+        with patch.object(
+            ReviewJobStore, "start", return_value={"job_id": "unexpected"}
+        ) as start:
+            for backend in ("codex", "claude"):
+                for opts in ({}, {"execute": False}):
+                    with self.subTest(backend=backend, opts=opts):
+                        outcome = review(
+                            action="start", backend=backend, payload=payload, **opts
+                        )
+                        self.assertEqual(outcome["state"], "input_error")
+                        self.assertIsNone(outcome["job_id"])
+                        self.assertTrue(outcome["done"])
+                        self.assertFalse(outcome["running"])
+                        self.assertFalse(outcome["review_received"])
+                        self.assertEqual(outcome["authority"], "candidate_only")
+                        self.assertIn("execute=true", outcome["errors"][0])
+            start.assert_not_called()
+
+    def test_execute_is_a_boolean_not_a_coercible_value(self):
+        payload = {"candidate": "確認用の本文"}
+        with patch.object(
+            ReviewJobStore, "start", return_value={"job_id": "unexpected"}
+        ) as start:
+            for value in ("true", "false", "yes", 1, 0, None):
+                with self.subTest(value=value):
+                    reply = run_independent_review("start", payload, execute=value)
+                    self.assertIsNone(reply["job_id"])
+                    self.assertEqual(reply["state"], "input_error")
+                    with self.assertRaises(ToolError):
+                        review(action="start", payload=payload, execute=value)
+            start.assert_not_called()
+
+    def test_preview_never_runs_and_run_stays_dry_without_execution(self):
+        args = {"payload": {"candidate": "確認用の本文"}}
+        runner = Mock(side_effect=AssertionError("preview tried to run a reviewer"))
+        with (
+            patch.object(ReviewJobStore, "start") as start,
+            patch(
+                "semantic_guard.review.isolated.run_codex_exec_review",
+                partial(run_codex_exec_review, runner=runner),
+            ),
+        ):
+            for opts in (
+                {"action": "plan", "execute": True},
+                {"action": "run"},
+                {"action": "run", "execute": False},
+            ):
+                with self.subTest(opts=opts):
+                    result = review(**args, **opts)
+                    self.assertFalse(result["executed"])
+                    self.assertEqual(result["execution_status"], "dry_run")
+            start.assert_not_called()
+
+        runner.assert_not_called()
+
     def test_cli_previews_match_the_guides(self):
         for language in ("getting-started.md", "local-integration.md"):
             guide = ROOT / "docs" / language

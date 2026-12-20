@@ -84,6 +84,15 @@ CONDITION = ("ただし予算が下りた場合だけだ。", "hold", "self", ""
 
 
 class SourceChecks(unittest.TestCase):
+    def test_empty_summary_never_hides_a_wrong_ordinal(self):
+        data = withdrawal()
+        review = data["reviews"][0]
+        review["subjects"] = []
+        review["frames"][2]["ordinal"] = 1
+        with patch("semantic_guard.audit.formal_claims.run_kernel") as replay:
+            self.assert_rejected(data, "ordinal")
+            replay.assert_not_called()
+
     def test_source_checks_the_named_and_numbered_reference_independently(self):
         from semantic_guard.audit.decision_source import check_decision_sources
 
@@ -378,6 +387,23 @@ class NativeDecisionChecks(unittest.TestCase):
             self.assertEqual(decisions(result(env)), {"p": "support", "q": None})
             self.assertEqual(result(env)["links"][-1]["basis"], [1])
         self.assertEqual(source_evidence(reply)["mode"], "extracted")
+
+    def test_summary_selection_preserves_assessments_and_withdrawal_basis(self):
+        for subjects in (["p", "q"], ["p"], []):
+            with self.subTest(subjects=subjects):
+                payload = withdrawal()
+                payload["reviews"][0]["subjects"] = subjects
+                env = audit_claim_scope_v2(payload)
+                self.assertEqual(env["disposition"], "pass")
+                view = result(env)
+                self.assertEqual([d["subject"] for d in view["decisions"]], subjects)
+                detail = assessments(view)
+                self.assertEqual(set(detail), {("p", 0), ("q", 0)})
+                self.assertEqual(detail["p", 0]["verdict"], "accepted")
+                self.assertEqual(detail["q", 0]["verdict"], "unknown")
+                self.assertEqual(detail["q", 0]["reasons"], ["withdrawn"])
+                self.assertEqual(detail["q", 0]["basis"], [2])
+                self.assertEqual(view["links"][-1]["basis"], [1])
 
     def test_number_and_name_disagree_without_changing_either_vote(self):
         for tail in ("二つ目の提案pを撤回する。", "２番目のp案の決定を保留に訂正する。"):

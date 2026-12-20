@@ -223,6 +223,11 @@ def main() -> None:
             info["ok"] and info["schemas"]["ok"] and info["kernel"]["ok"],
             "installation check failed",
         )
+        vocabulary = info["kernel"]["work_vocabulary"]
+        require(
+            vocabulary["ok"] and vocabulary["module_count"] == 8 and not vocabulary["errors"],
+            "installed vocabulary verification failed",
+        )
         for legacy_flags in (
             ["--fixtures"],
             ["--metamorphic"],

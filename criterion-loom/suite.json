@@ -2,34 +2,34 @@
   "repository": "mait2355n/criterion-loom",
   "base_revision": "d6de1ac230a45fc3556ddefc88e0cc4e398c302d",
   "source_objects": {
-    "docs": "bfa2579df92855121c6d48fccead629312eb0019",
+    "docs": "62b50b54d7714663e7fde99a0a57d6b4721cb544",
     "kernel": "0ee656bbd4318f79efd3a81714fe8273a6c9ab68",
-    "pyproject.toml": "6c689e37ae9b2e03db0594c871b51ab787b9a912",
+    "pyproject.toml": "85c5bc99f13de990d6683687fb04084d5ce5d037",
     "schemas": "3bfba91fd331d0a163fb3e06712f415414a4c2b2",
     "scripts/distribution_binding.py": "d6873081d610161a73eab59c9b2b6ca828c4f2e0",
     "scripts/work_vocabulary.py": "bb142c1e5241565b381b660fda519f867d0d611c",
-    "skills": "5aaaef95c258c5d8895645d0e80d2b798707d4ef",
-    "src": "7f7f4254e8c527a990b95247309d34386f63741e",
-    "uv.lock": "317c1392b40a6414fbb97fd572de6968ba109cd5",
+    "skills": "c7645d446fcf6eb786011ff7150f05ebe32c4a59",
+    "src": "cb89a732e0850b5746ed4e79e09ceb2c6668fe39",
+    "uv.lock": "909a3aa7df51ecccf3f92f9c7458965008f1c1f5",
     "work-vocabulary.lock.json": "35f632e99fc470f0382ac94e0c1ca418689e1137"
   },
   "test_trees": {
     "calibration.py": "1433634dbfb9d044434e100afb9383f78cd06035",
     "check_ci.py": "045d57ba62f5799996baddef953db1b8815a9be4",
-    "check_distribution.py": "535423a844c4b5688f74434144dc1b704483a144",
+    "check_distribution.py": "ca67b358c5e86c35eeb12af4b7af80b529484f83",
     "fixtures": "4db6b70d854f7307d8d716a08fc304f31ce5fdd7",
     "tests": "d058fe3c8c25b8fd8570b9437534ed8119a31c01",
-    "tests_v2": "d591798778e0437670742438e2fa34e2b6e3717b",
+    "tests_v2": "7a76d781079a90d6f4d4aabf2f3c3a22c3a561ed",
     "workflow_tests": "105897e62cbf823863c2e9ee8b0ce2f05484ba99"
   },
   "suite_counts": {
     "tests": 134,
-    "tests_v2": 178,
+    "tests_v2": 205,
     "workflow_tests": 612
   },
   "fixture_count": 103,
   "invariance_count": 1595,
-  "native_decision_count": 34,
+  "native_decision_count": 35,
   "sensitivity_rule_count": 31,
   "vocabulary_revision": "a95669c45a7cd3ae98d06d5d4b5ce05d5ad60a98"
 }
