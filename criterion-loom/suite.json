@@ -2,26 +2,29 @@
   "repository": "mait2355n/criterion-loom",
   "base_revision": "d6de1ac230a45fc3556ddefc88e0cc4e398c302d",
   "source_objects": {
-    "docs": "2e581d9680660fb0c0b2c6327b704f0470d4eb0b",
+    "docs": "bfa2579df92855121c6d48fccead629312eb0019",
     "kernel": "0ee656bbd4318f79efd3a81714fe8273a6c9ab68",
     "pyproject.toml": "6c689e37ae9b2e03db0594c871b51ab787b9a912",
     "schemas": "3bfba91fd331d0a163fb3e06712f415414a4c2b2",
+    "scripts/distribution_binding.py": "d6873081d610161a73eab59c9b2b6ca828c4f2e0",
     "scripts/work_vocabulary.py": "bb142c1e5241565b381b660fda519f867d0d611c",
-    "skills": "c6bd62486d1e61cf2cf957e8eed228dcdf4cf956",
+    "skills": "5aaaef95c258c5d8895645d0e80d2b798707d4ef",
     "src": "7f7f4254e8c527a990b95247309d34386f63741e",
     "uv.lock": "317c1392b40a6414fbb97fd572de6968ba109cd5",
     "work-vocabulary.lock.json": "35f632e99fc470f0382ac94e0c1ca418689e1137"
   },
   "test_trees": {
     "calibration.py": "1433634dbfb9d044434e100afb9383f78cd06035",
+    "check_ci.py": "045d57ba62f5799996baddef953db1b8815a9be4",
+    "check_distribution.py": "535423a844c4b5688f74434144dc1b704483a144",
     "fixtures": "4db6b70d854f7307d8d716a08fc304f31ce5fdd7",
     "tests": "d058fe3c8c25b8fd8570b9437534ed8119a31c01",
-    "tests_v2": "3642e4c4bd705f031b5ef80bd839b9010952f188",
+    "tests_v2": "d591798778e0437670742438e2fa34e2b6e3717b",
     "workflow_tests": "105897e62cbf823863c2e9ee8b0ce2f05484ba99"
   },
   "suite_counts": {
     "tests": 134,
-    "tests_v2": 146,
+    "tests_v2": 178,
     "workflow_tests": 612
   },
   "fixture_count": 103,

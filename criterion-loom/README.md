@@ -28,11 +28,30 @@ uv run --no-project --python 3.13 criterion-loom/check_distribution.py ../criter
 | 対象 | 内容 |
 |---|---|
 | [tests](tests/) | 基本機能と共通実装の134件 |
-| [tests_v2](tests_v2/) | 日本語の決定と原文の照合、原文位置、CLI、MCP、導入時の動作など146件 |
+| [tests_v2](tests_v2/) | 原文の照合、CLI、MCP、査読例、導入と配布の検査など178件 |
 | [workflow_tests](workflow_tests/) | 作業手順の612件、照合用の入力と期待値 |
 | [fixtures](fixtures/) | 要求の関係を検査する資料 |
 
-全件実行では892件を省略せず、付属103例、書き換え1,595件、条件の欠落に関する31規則を確認する。`--contracts 3.11` などは Python の互換性を確かめる部分実行。Lean がないときは、その旨を報告した実カーネル用の34件をこの部分実行に限って除く。
+全件実行では924件を省略せず、付属103例、書き換え1,595件、条件の欠落に関する31規則を確認する。`--contracts 3.11` などは Python の互換性を確かめる部分実行。Lean がないときは、その旨を報告した実カーネル用の34件をこの部分実行に限って除く。
+
+## 同じ配布物を別の環境で調べる
+
+[CI](../.github/workflows/criterion-loom.yml) は Linux で作った wheel とソース配布物を macOS と Windows にも渡す。各環境で本体のコミット、Git のツリー、ファイル名と内容を照合してから wheel を導入する。macOS と Windows では各環境で作った配布物も別に試す。
+
+手元で再現するには、変更のない本体と、まだ存在しない保存先を指定する。以下はシェルでの例。
+
+```sh
+commit=$(git -C ../criterion-loom rev-parse HEAD)
+uv run --no-project --python 3.12 criterion-loom/check_distribution.py ../criterion-loom --save-dist ../bound --expected-commit "$commit"
+```
+
+出力の `Distribution` 行にあるコミットと `manifest SHA-256` の値を、配布物とは別に控える。`bound` の4ファイルを移し、受取側で同じ本体を用意する。下の `commit` と `digest` には作成時に控えた値を入れる。
+
+```sh
+uv run --no-project --python 3.12 criterion-loom/check_distribution.py ../criterion-loom --from-dist ../bound --expected-commit "$commit" --manifest-sha256 "$digest"
+```
+
+受取側では配布物や照合記録を作り直さない。記録まで差し替わったときも、作成時の値と一致しなければ導入前に停止する。照合はファイルの一致を検査する。作成者の身元やビルドの出所は保証しないため、信頼できる配布物にだけ使う。
 
 ## 版の対応と更新
 

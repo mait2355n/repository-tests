@@ -15,7 +15,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SUITES = ("tests", "tests_v2", "workflow_tests")
-TEST_ROOTS = (*SUITES, "fixtures", "calibration.py")
+TEST_ROOTS = (
+    *SUITES,
+    "fixtures",
+    "calibration.py",
+    "check_distribution.py",
+    "check_ci.py",
+)
 SOURCE_PATHS = (
     "src",
     "kernel",
@@ -24,6 +30,7 @@ SOURCE_PATHS = (
     "docs",
     "pyproject.toml",
     "uv.lock",
+    "scripts/distribution_binding.py",
     "scripts/work_vocabulary.py",
     "work-vocabulary.lock.json",
 )

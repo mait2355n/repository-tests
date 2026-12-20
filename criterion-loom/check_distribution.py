@@ -1,4 +1,4 @@
-"""Build both archives, install the wheel outside the checkout, and run external checks."""
+"""Build or verify a pair of archives and exercise the wheel outside the checkout."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -82,11 +83,82 @@ def archives(dist: Path, lock: bytes) -> Path:
     return wheel
 
 
+def binding(product, dist, commit, mode, env):
+    """Use the product's verifier, including its clean Git checkout checks."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(product / "scripts/distribution_binding.py"),
+            mode,
+            "--project-root",
+            str(product),
+            "--dist-dir",
+            str(dist),
+            "--expected-commit",
+            commit,
+        ],
+        env=env,
+        check=False,
+        stdout=subprocess.PIPE,
+    )
+    report = json.loads(result.stdout)
+    require(result.returncode == 0 and report["status"] == "pass", report["errors"])
+    return report["subject"]["manifest_sha256"]
+
+
+def prepare_archives(args, product, work, env):
+    if args.from_dist is not None:
+        # Never rebuild or generate a new manifest on the receiving machine.
+        # The installer runs from a different directory. Preserve the last
+        # component for the verifier's symlink check.
+        dist = args.from_dist.absolute()
+        digest = binding(product, dist, args.expected_commit, "check", env)
+        require(digest == args.manifest_sha256, "Manifest differs from the build job")
+    else:
+        dist = work / "dist"
+        subprocess.run(
+            ["uv", "build", "--out-dir", str(dist)], cwd=product, env=env, check=True
+        )
+        if args.save_dist is None:
+            return dist
+        # uv writes this marker into the fresh output directory. No other extras
+        # may travel with the wheel, source distribution and two binding files.
+        marker = dist / ".gitignore"
+        if marker.exists():
+            require(
+                not marker.is_symlink() and marker.read_bytes() == b"*",
+                "Unexpected uv marker",
+            )
+            marker.unlink()
+        digest = binding(product, dist, args.expected_commit, "create", env)
+    print(f"Distribution {args.expected_commit} manifest SHA-256 {digest}", flush=True)
+    return dist
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("product", type=Path)
     parser.add_argument("--offline", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--save-dist", type=Path, help="Save the checked build to a new directory"
+    )
+    mode.add_argument(
+        "--from-dist", type=Path, help="Check a transferred build without rebuilding"
+    )
+    parser.add_argument("--expected-commit", help="Full Git SHA from the build request")
+    parser.add_argument(
+        "--manifest-sha256", help="Digest received separately from the archives"
+    )
     args = parser.parse_args()
+    transfer = args.save_dist is not None or args.from_dist is not None
+    if transfer != bool(args.expected_commit):
+        parser.error("Use --expected-commit with --save-dist or --from-dist")
+    if (args.from_dist is not None) != bool(args.manifest_sha256):
+        parser.error("Use --manifest-sha256 with --from-dist")
+    if args.save_dist is not None and args.save_dist.exists():
+        parser.error("--save-dist requires a new directory")
     product = args.product.resolve()
     version = tomllib.loads((product / "pyproject.toml").read_text(encoding="utf-8"))[
         "project"
@@ -106,10 +178,7 @@ def main() -> None:
         env["UV_OFFLINE"] = "1"
     with tempfile.TemporaryDirectory(prefix="criterion-install-") as tmp:
         work = Path(tmp).resolve()
-        dist = work / "dist"
-        subprocess.run(
-            ["uv", "build", "--out-dir", str(dist)], cwd=product, env=env, check=True
-        )
+        dist = prepare_archives(args, product, work, env)
         wheel = archives(dist, lock)
         venv = work / "install"
         subprocess.run(
@@ -154,12 +223,12 @@ def main() -> None:
             info["ok"] and info["schemas"]["ok"] and info["kernel"]["ok"],
             "installation check failed",
         )
-        for args in (
+        for legacy_flags in (
             ["--fixtures"],
             ["--metamorphic"],
             ["--fixtures", "--metamorphic"],
         ):
-            result = json.loads(call([cli, "verify", *args], expected=2))
+            result = json.loads(call([cli, "verify", *legacy_flags], expected=2))
             require(
                 result["ok"] is False
                 and result["code"] == "regression_suite_moved"
@@ -209,6 +278,8 @@ assert tools == EXPECTED_TOOL_NAMES and len(tools) == 8, tools
             report["fixtures"]["passed"],
             report["metamorphic"]["invariance"]["stable"],
         )
+        if args.save_dist is not None:
+            shutil.copytree(dist, args.save_dist)
 
 
 if __name__ == "__main__":

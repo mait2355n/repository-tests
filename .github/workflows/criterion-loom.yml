@@ -41,6 +41,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install uv
         run: python -m pip install "uv==${{ env.UV_VERSION }}"
+      - name: Check the Python, uv, product and test revisions
+        run: python suites/criterion-loom/check_ci.py "${{ matrix.python-version }}"
       - name: Check the lockfile
         working-directory: product
         run: uv lock --check
@@ -69,6 +71,8 @@ jobs:
           python-version: "3.13"
       - name: Install uv
         run: python -m pip install "uv==${{ env.UV_VERSION }}"
+      - name: Check the Python, uv, product and test revisions
+        run: python suites/criterion-loom/check_ci.py "3.13"
       - name: Read the product's pinned vocabulary commit
         id: vocabulary
         shell: python
@@ -116,14 +120,13 @@ jobs:
         run: python suites/criterion-loom/run.py product --candidate
 
   package:
-    name: wheel / sdist / Python 3.12 / ${{ matrix.os }}
+    name: wheel / sdist / Python 3.12 / ubuntu-latest
     needs: [v2-contract]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+    outputs:
+      artifact: ${{ steps.record.outputs.artifact }}
+      manifest: ${{ steps.record.outputs.manifest }}
     steps:
       - name: Check out the product
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -142,5 +145,63 @@ jobs:
           python-version: "3.12"
       - name: Install uv
         run: python -m pip install "uv==${{ env.UV_VERSION }}"
-      - name: Inspect both archives and exercise an isolated wheel installation
+      - name: Check the Python, uv, product and test revisions
+        run: python suites/criterion-loom/check_ci.py "3.12"
+      - name: Build, bind and install the distributions
+        run: >-
+          python suites/criterion-loom/check_distribution.py product
+          --save-dist bound --expected-commit "${{ github.sha }}"
+      - name: Record the manifest separately from the files
+        id: record
+        run: |
+          echo "artifact=criterion-loom-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(sha256sum bound/distribution-binding.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Transfer the checked wheel, sdist and binding records
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: bound/
+          if-no-files-found: error
+          retention-days: 7
+
+  package-portability:
+    name: wheel / sdist / Python 3.12 / ${{ matrix.os }}
+    needs: [package]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: product
+          persist-credentials: false
+      - name: Check out the selected test revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mait2355n/repository-tests
+          ref: ${{ inputs.suite_ref }}
+          path: suites
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install "uv==${{ env.UV_VERSION }}"
+      - name: Check the Python, uv, product and test revisions
+        run: python suites/criterion-loom/check_ci.py "3.12"
+      - name: Download the pair built on Linux
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: bound
+      - name: Verify the commit and manifest before installing the transferred wheel
+        run: >-
+          python suites/criterion-loom/check_distribution.py product
+          --from-dist bound --expected-commit "${{ github.sha }}"
+          --manifest-sha256 "${{ needs.package.outputs.manifest }}"
+      - name: Also build and check both archives on this host
         run: python suites/criterion-loom/check_distribution.py product
