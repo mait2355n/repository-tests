@@ -75,6 +75,34 @@ class TestFormalKernelRunner(unittest.TestCase):
         posix = default_cache_root(os_name="posix", env={})
         self.assertEqual(posix, Path.home() / ".local" / "share" / "semantic-guard" / "kernel-v2")
 
+    def test_explicit_environment_does_not_inherit_the_process_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            empty_elan = root / "no-elan"
+            host = root / "host-bin"
+            selected = root / "selected-bin"
+            suffix = ".exe" if os.name == "nt" else ""
+            for folder in (host, selected):
+                folder.mkdir()
+                for name in ("lean", "lake"):
+                    exe = folder / (name + suffix)
+                    exe.write_bytes(b"stub")
+                    exe.chmod(0o755)
+
+            with mock.patch.dict(os.environ, {"PATH": str(host)}), mock.patch(
+                "semantic_guard.formal.runner._probe_lean_version",
+                return_value="Lean (version 4.36.0, test)",
+            ) as probe:
+                self.assertIsNone(find_lean_toolchain(empty_elan, env={}))
+                self.assertIsNone(find_lean_toolchain(empty_elan, env={"PATH": ""}))
+                probe.assert_not_called()
+                chosen = find_lean_toolchain(empty_elan, env={"PATH": str(selected)})
+                self.assertIsNotNone(chosen)
+                self.assertEqual(chosen.bin_dir, selected)
+                default = find_lean_toolchain(empty_elan)
+                self.assertIsNotNone(default)
+                self.assertEqual(default.bin_dir, host)
+
     def test_find_lean_toolchain_windows_and_posix_names(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             elan = Path(tmp) / "elan"

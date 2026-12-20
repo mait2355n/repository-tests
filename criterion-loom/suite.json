@@ -1,6 +1,6 @@
 {
   "repository": "mait2355n/criterion-loom",
-  "source_revision": "4f9ee9acdc71522a7586d2c1e35638ebdd46cfa7",
+  "source_revision": "9d245401bd9937f178cde3605b579ff642d1c376",
   "base_revision": "d6de1ac230a45fc3556ddefc88e0cc4e398c302d",
   "source_objects": {
     "docs": "2e581d9680660fb0c0b2c6327b704f0470d4eb0b",
@@ -9,7 +9,7 @@
     "schemas": "3bfba91fd331d0a163fb3e06712f415414a4c2b2",
     "scripts/work_vocabulary.py": "bb142c1e5241565b381b660fda519f867d0d611c",
     "skills": "c6bd62486d1e61cf2cf957e8eed228dcdf4cf956",
-    "src": "adcb427b2d5e0a455f9b46f7e7a6a3853376255e",
+    "src": "7f7f4254e8c527a990b95247309d34386f63741e",
     "uv.lock": "317c1392b40a6414fbb97fd572de6968ba109cd5",
     "work-vocabulary.lock.json": "35f632e99fc470f0382ac94e0c1ca418689e1137"
   },
@@ -17,12 +17,12 @@
     "calibration.py": "1433634dbfb9d044434e100afb9383f78cd06035",
     "fixtures": "4db6b70d854f7307d8d716a08fc304f31ce5fdd7",
     "tests": "d058fe3c8c25b8fd8570b9437534ed8119a31c01",
-    "tests_v2": "771d627ff85a57203be6b1c711d3ba243e78fdf5",
+    "tests_v2": "3642e4c4bd705f031b5ef80bd839b9010952f188",
     "workflow_tests": "105897e62cbf823863c2e9ee8b0ce2f05484ba99"
   },
   "suite_counts": {
     "tests": 134,
-    "tests_v2": 145,
+    "tests_v2": 146,
     "workflow_tests": 612
   },
   "fixture_count": 103,
