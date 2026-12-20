@@ -1,11 +1,11 @@
 {
   "repository": "mait2355n/criterion-loom",
-  "source_revision": "f55f9a34f4ff9f7e2a314e0bfe965d16ca51f453",
+  "source_revision": "4f9ee9acdc71522a7586d2c1e35638ebdd46cfa7",
   "base_revision": "d6de1ac230a45fc3556ddefc88e0cc4e398c302d",
   "source_objects": {
-    "docs": "70478c5b16180fde936f30dab2aa13585cb016e0",
+    "docs": "2e581d9680660fb0c0b2c6327b704f0470d4eb0b",
     "kernel": "0ee656bbd4318f79efd3a81714fe8273a6c9ab68",
-    "pyproject.toml": "cc6368e5e7104ef931d8a895cf8cce0182a98731",
+    "pyproject.toml": "6c689e37ae9b2e03db0594c871b51ab787b9a912",
     "schemas": "3bfba91fd331d0a163fb3e06712f415414a4c2b2",
     "scripts/work_vocabulary.py": "bb142c1e5241565b381b660fda519f867d0d611c",
     "skills": "c6bd62486d1e61cf2cf957e8eed228dcdf4cf956",

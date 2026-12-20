@@ -40,16 +40,10 @@ def git(repo, *args):
 
 def clone(repo, ref, destination):
     commit = git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
-    git(
-        destination.parent,
-        "clone",
-        "--quiet",
-        "--no-checkout",
-        "--no-local",
-        "--",
-        str(repo.resolve()),
-        destination.name,
-    )
+    destination.mkdir()
+    git(destination, "init", "--quiet")
+    # CI also checks detached pull-request merge commits without a local branch.
+    git(destination, "fetch", "--quiet", "--no-tags", str(repo.resolve()), commit)
     git(destination, "checkout", "--quiet", "--detach", commit)
     return commit
 

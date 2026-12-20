@@ -1,45 +1,53 @@
 # Criterion Loom の試験
 
-対象は [mait2355n/criterion-loom](https://github.com/mait2355n/criterion-loom)。[suite.json](suite.json) に本体と試験が対応する版を記録した。
-本体の候補は `d747613`、元の試験を取り出した版は `8755227`。これらの識別子は手元のGitオブジェクトを指す。GitHubの本体側で両方の版が取得できるとは限らない。
+[Criterion Loom](https://github.com/mait2355n/criterion-loom) の開発用の試験と期待値をここで管理する。利用者が導入したファイルを確認するだけなら、インストール済みの `semantic-guard verify` で足りる。
 
-| ディレクトリ | 内容 |
+## 以前のオプションからの移行
+
+`semantic-guard verify --fixtures` と `--metamorphic` の役割は [calibration.py](calibration.py) に移した。判定用のデータは [workflow_tests/fixtures](workflow_tests/fixtures/) にだけ置く。通常のインストールや配布物の作成でこのリポジトリを取得する必要はない。
+
+インストール済みのパッケージを調べるには、その環境の Python を使って次を実行する。コマンドはすべてこの試験リポジトリのルートを起点にしている。
+
+```sh
+python -I criterion-loom/calibration.py
+```
+
+結果は JSON で、`ok` は付属例、書き換えと条件の欠落を確かめた総合結果を示す。`fixtures` に入力例と期待値の照合、`metamorphic.invariance` に表記を変えたときの安定性、`metamorphic.sensitivity` に必要な条件を外したときの検出結果が入る。対応する例や件数が欠けた場合は成功扱いにしない。
+
+## 本体と組み合わせる
+
+Git、uv、Python 3.13、Lean 4.36.0 と付属の Lake を用意する。以下では本体と共通語彙のコピーをこのリポジトリの隣に置く。
+
+```sh
+uv run --no-project --python 3.13 criterion-loom/run.py ../criterion-loom
+uv run --no-project --python 3.13 criterion-loom/check_distribution.py ../criterion-loom
+```
+
+最初のコマンドは本体と試験のコミットを一時領域に展開し、日本語の追加依存を含む環境を構築する。作業中の未コミットのファイルは使わない。二つ目は本体の作業ツリーから wheel とソース配布物を作り、試験ファイルの混入と共通語彙の一致を調べる。別の環境に wheel を導入し、CLI、MCP の8ツール、旧オプションの案内、共通処理と方向の判定、外部データによる照合を確かめる。キャッシュがある場合は両コマンドに `--offline` を追加できる。
+
+| 対象 | 内容 |
 |---|---|
-| `tests` | 判定器、入力検証、公開名などの134試験 |
-| `tests_v2` | 方向判定、原文位置、決定履歴、CLI・MCPなどの140試験 |
-| `workflow_tests` | 作業手順の612試験、入力例と期待値、過去の実例 |
-| `fixtures` | 要求の関係を確認する試験用データ |
+| [tests](tests/) | 基本機能と共通実装の134件 |
+| [tests_v2](tests_v2/) | 日本語の決定と原文の照合、原文位置、CLI、MCP、導入時の動作など145件 |
+| [workflow_tests](workflow_tests/) | 作業手順の612件、照合用の入力と期待値 |
+| [fixtures](fixtures/) | 要求の関係を検査する資料 |
 
-## 実行
+全件実行では891件を省略せず、付属103例、書き換え1,595件、条件の欠落に関する31規則を確認する。`--contracts 3.11` などは Python の互換性を確かめる部分実行。Lean がないときは、その旨を報告した実カーネル用の34件をこの部分実行に限って除く。
 
-Git、Python 3.13、uv、Lean 4.36.0の利用環境を使う。以下はこの試験用リポジトリの直下から実行する例。本体のチェックアウトを隣の `criterion-loom` としている。
+## 版の対応と更新
 
-```sh
-uv run --no-project --python 3.13 criterion-loom/run.py ../criterion-loom --ref d747613
-```
+[suite.json](suite.json) に照合した本体のコミット、ソースと試験の Git オブジェクト、期待件数を記録した。`--ref` で本体のコミットを選べる。対象のソースが記録と異なる場合、既定では実行前に停止する。`--candidate` は新しい本体を試すための明示指定で、試験側の整合性と件数の検査は維持する。
 
-必要な依存がキャッシュにある場合は `--offline` を付けられる。試験用リポジトリのHEADと、本体の指定したコミットだけを読む。未コミットの変更は取り込まない。本体と試験を一時ディレクトリで組み合わせ、そこに依存を導入する。本体の作業ファイルは書き換えない。
+本体の [CI](https://github.com/mait2355n/criterion-loom/blob/main/.github/workflows/ci.yml) は、このリポジトリの [ワークフロー](../.github/workflows/criterion-loom.yml) と試験を同じコミットに固定して呼ぶ。CI は変更候補も調べる。新しい組合せを記録する際は、期待値の変更理由を確認し、対応するファイルと `suite.json` を一緒に更新する。
 
-成功条件は3群の計886試験が省略なしで通過し、付属103例と書き換え1,595件が一致すること。各試験群の件数を独立に照合する。実行結果は検査した版と入力の範囲に限る。
-
-## 本体コミットの確認
-
-```sh
-uv run --no-project --python 3.13 criterion-loom/run.py ../criterion-loom --ref d747613 --check-since c609b09 --check-only
-```
-
-`--check-since` は基点の後に加わる全コミットを調べる。途中で試験を加えて後から消しても検出する。既存の試験・入力例のパス、検証用ディレクトリ、CI定義や代表的な試験ファイル名を調べる。通常のソース中に埋め込まれた試験の意図までは判別しない。履歴や送信先の設定は変更しない。
-
-## 版の更新
-
-本体の依存ファイルのGitオブジェクトが一致する限り、対応する別のコミットも検査できる。新しい版を取り込むときは対象の試験と入力例を更新し、`suite.json` の対応版、各ディレクトリのGitツリーID、期待件数を合わせて更新する。試験本文に適用されるライセンスは [LICENSE](LICENSE) に記載した。
+`--check-since BASE --check-only` は、試験分離を終えた基点より後の各本体コミットを調べる。途中で試験を追加してから消した場合も対象になる。試験の削除や CI 設定の変更も検出するので、移行コミットを含む範囲には使わない。パスとファイル名で判定できない内容は別に確認する。
 
 ## 共通語彙との連携
 
-[Work Vocabulary](https://github.com/mait2355n/work-vocabulary) のうち8モジュールを同梱する本体用の[連携試験](check_work_vocabulary.py)。本体の候補 `70ef5cf` には `work-vocabulary.lock.json` と `scripts/work_vocabulary.py` がある。この版はローカルの候補で、公開中の本体だけでは取得できない場合がある。語彙側の[単独試験](../work-vocabulary/)には本体は不要。
-
 ```sh
-uv run --no-project --python 3.13 criterion-loom/check_work_vocabulary.py ../criterion-loom ../work-vocabulary --ref 70ef5cf
+uv run --no-project --python 3.13 criterion-loom/check_work_vocabulary.py ../criterion-loom ../work-vocabulary
 ```
 
-一時複製の中で、本体に記録した版、語彙側のコミット、同梱ファイルの中身を照合する。上流だけが進んだ場合、未コミットの編集、書き込み途中の失敗、明示更新と元の版への復帰、必要なモジュールの欠落、範囲外の依存、Lean 版の不一致を調べる。元のリポジトリの履歴は変更しない。
+[Work Vocabulary](https://github.com/mait2355n/work-vocabulary) の採用版と本体の8モジュールを照合する。一時複製で上流だけが進んだ場合、手元に編集が残る場合、書き込み途中の失敗、明示更新と復帰、モジュールの欠落や Lean の版の不一致を確かめる。元の作業コピーは変更しない。
+
+[旧版の検査プログラムと記録](history/v1/)は作成時の範囲を保って保存した。[利用条件](LICENSE)は Criterion Loom の原本から引き継いだ。

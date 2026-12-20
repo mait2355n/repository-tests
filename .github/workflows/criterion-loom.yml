@@ -1,0 +1,146 @@
+name: Criterion Loom
+on:
+  workflow_call:
+    inputs:
+      suite_ref:
+        description: Full commit of this repository selected by Criterion Loom
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.10.10"
+  PYTHONUTF8: "1"
+
+jobs:
+  v2-contract:
+    name: v2 contract / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: product
+          persist-credentials: false
+      - name: Check out the selected test revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mait2355n/repository-tests
+          ref: ${{ inputs.suite_ref }}
+          path: suites
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install uv
+        run: python -m pip install "uv==${{ env.UV_VERSION }}"
+      - name: Check the lockfile
+        working-directory: product
+        run: uv lock --check
+      - name: Run the Python compatibility suites
+        run: python suites/criterion-loom/run.py product --contracts ${{ matrix.python-version }} --candidate
+
+  lean-kernel:
+    name: Lean 4.36.0 / vocabulary / full regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: product
+          persist-credentials: false
+      - name: Check out the selected test revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mait2355n/repository-tests
+          ref: ${{ inputs.suite_ref }}
+          path: suites
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        run: python -m pip install "uv==${{ env.UV_VERSION }}"
+      - name: Read the product's pinned vocabulary commit
+        id: vocabulary
+        shell: python
+        run: |
+          import json, os, re
+          from pathlib import Path
+          pin = json.loads(Path("product/work-vocabulary.lock.json").read_bytes())
+          if not re.fullmatch("[0-9a-f]{40}", pin["commit"]):
+              raise SystemExit("Invalid vocabulary commit")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("commit=" + pin["commit"], file=output)
+      - name: Check out the recorded vocabulary
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mait2355n/work-vocabulary
+          ref: ${{ steps.vocabulary.outputs.commit }}
+          path: vocabulary
+          persist-credentials: false
+      - name: Compare the bundled sources and exercise update and rollback
+        run: |
+          python product/scripts/work_vocabulary.py check --source vocabulary
+          python suites/criterion-loom/check_work_vocabulary.py product vocabulary
+      - name: Install pinned Lean 4.36.0
+        run: |
+          export ELAN_HOME="$RUNNER_TEMP/lean-runtime"
+          TOOLCHAIN="$ELAN_HOME/toolchains/leanprover--lean4---v4.36.0"
+          mkdir -p "$TOOLCHAIN"
+          curl --fail --location --retry 3 --proto '=https' \
+            'https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst' \
+            --output "$RUNNER_TEMP/lean.tar.zst"
+          echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | (cd "$RUNNER_TEMP" && sha256sum --check --strict)
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" --strip-components=1 -C "$TOOLCHAIN"
+          echo "ELAN_HOME=$ELAN_HOME" >> "$GITHUB_ENV"
+          echo "$TOOLCHAIN/bin" >> "$GITHUB_PATH"
+      - name: Compile the Lean kernel
+        working-directory: product/kernel
+        run: lake build
+      - name: Build and run the native CLI
+        working-directory: product
+        run: |
+          uv sync --locked --python 3.13
+          uv run --locked semantic-guard kernel-build
+          uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}' --fail-on warn
+      - name: Run all suites, native Japanese decision checks and calibration
+        run: python suites/criterion-loom/run.py product --candidate
+
+  package:
+    name: wheel / sdist / Python 3.12 / ${{ matrix.os }}
+    needs: [v2-contract]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: product
+          persist-credentials: false
+      - name: Check out the selected test revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mait2355n/repository-tests
+          ref: ${{ inputs.suite_ref }}
+          path: suites
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install "uv==${{ env.UV_VERSION }}"
+      - name: Inspect both archives and exercise an isolated wheel installation
+        run: python suites/criterion-loom/check_distribution.py product
