@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SUITES = ("tests", "tests_v2", "workflow_tests")
-TEST_ROOTS = (*SUITES, "fixtures")
+TEST_ROOTS = (*SUITES, "fixtures", "calibration.py")
 SOURCE_PATHS = (
     "src",
     "kernel",
@@ -24,6 +24,8 @@ SOURCE_PATHS = (
     "docs",
     "pyproject.toml",
     "uv.lock",
+    "scripts/work_vocabulary.py",
+    "work-vocabulary.lock.json",
 )
 
 
@@ -111,7 +113,30 @@ def export(
                 archive.extract(member, path=destination, filter="data")
 
 
-def run_tests(src: Path, manifest: dict, offline: bool) -> None:
+def check_layout(repo: Path, rev: str) -> None:
+    paths = git(repo, "ls-tree", "-r", "--name-only", "-z", rev).decode().split("\0")
+    blocked = [
+        p
+        for p in paths
+        if p
+        and p != ".github/workflows/ci.yml"
+        and (
+            is_test_path(p)
+            or p.endswith(".expected.json")
+            or p
+            in {
+                "src/semantic_guard_workflow/evaluation.py",
+                "src/semantic_guard_workflow/metamorphic.py",
+                "scripts/verify_packaged_contracts.py",
+                "scripts/verify_lean_workflows.py",
+            }
+        )
+    ]
+    if blocked:
+        raise SystemExit(f"Unexpected test paths in product: {blocked}")
+
+
+def run_tests(src: Path, manifest: dict, offline: bool, contracts: str | None) -> None:
     env = dict(os.environ)
     for name in ("UV_PROJECT_ENVIRONMENT", "PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"):
         env.pop(name, None)
@@ -121,21 +146,27 @@ def run_tests(src: Path, manifest: dict, offline: bool) -> None:
         "sync",
         "--locked",
         "--python",
-        "3.13",
-        "--extra",
-        "nlp-ja",
-        "--extra",
-        "nlp-ja-dependency",
+        contracts or "3.13",
     ]
+    if not contracts:
+        sync.extend(["--extra", "nlp-ja", "--extra", "nlp-ja-dependency"])
     if offline:
         sync.append("--offline")
     subprocess.run(sync, cwd=src, env=env, check=True)
     bindir = src / ".venv" / ("Scripts" if os.name == "nt" else "bin")
     python = bindir / ("python.exe" if os.name == "nt" else "python")
-    for suite in SUITES:
+    subprocess.run(
+        [str(python), "-m", "compileall", "-q", "src", *SUITES],
+        cwd=src,
+        env=env,
+        check=True,
+    )
+    for suite in SUITES[:2] if contracts else SUITES:
         args = [str(python), "-m", "unittest", "discover", "-s", suite]
         if suite == "workflow_tests":
             args.extend(["-t", "."])
+        if contracts:
+            args.append("-v")
         result = subprocess.run(
             args,
             cwd=src,
@@ -148,17 +179,48 @@ def run_tests(src: Path, manifest: dict, offline: bool) -> None:
         print(suite, result.stdout, flush=True)
         result.check_returncode()
         match = re.search(r"^Ran (\d+) tests? in ", result.stdout, re.MULTILINE)
+        expected = manifest["suite_counts"][suite]
         if (
-            not match
-            or int(match[1]) != manifest["suite_counts"][suite]
-            or not result.stdout.rstrip().endswith("OK")
+            match
+            and int(match[1]) == expected
+            and result.stdout.rstrip().endswith("OK")
         ):
-            raise SystemExit(f"{suite}: unexpected count or skipped tests")
+            continue
+        # Interpreter-only jobs can lack Lean. Only the explicitly identified
+        # native class may be absent, and the full job accepts no skips.
+        if (
+            contracts
+            and suite == "tests_v2"
+            and match
+            and int(match[1]) == expected - manifest["native_decision_count"]
+            and result.stdout.rstrip().endswith("OK (skipped=1)")
+            and "setUpClass (test_decision_source.NativeDecisionChecks)"
+            in result.stdout
+            and "Native decision replay requires Lean 4.36.0" in result.stdout
+        ):
+            continue
+        raise SystemExit(f"{suite}: unexpected count or skipped tests")
     cli = bindir / ("semantic-guard.exe" if os.name == "nt" else "semantic-guard")
-    output = subprocess.check_output(
-        [str(cli), "verify", "--fixtures", "--metamorphic"], cwd=src, env=env
+    installation = json.loads(
+        subprocess.check_output([str(cli), "verify"], cwd=src, env=env)
     )
-    report = json.loads(output)
+    if not installation["ok"]:
+        raise SystemExit("Invalid installation")
+    if contracts:
+        return
+    calibration = subprocess.run(
+        [str(python), "-I", "calibration.py"],
+        cwd=src,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if calibration.returncode:
+        print(calibration.stderr, file=sys.stderr)
+        print(calibration.stdout, file=sys.stderr)
+        calibration.check_returncode()
+    report = json.loads(calibration.stdout)
     checked = report["metamorphic"]["invariance"]
     fixtures = report["fixtures"]
     if (
@@ -187,6 +249,16 @@ def main() -> None:
         action="store_true",
         help="Check the commit range without running tests",
     )
+    parser.add_argument(
+        "--contracts",
+        choices=["3.11", "3.12", "3.13"],
+        help="Only run interpreter compatibility checks. Full mode requires Lean.",
+    )
+    parser.add_argument(
+        "--candidate",
+        action="store_true",
+        help="Exercise a new source revision, without certifying a recorded pairing",
+    )
     args = parser.parse_args()
     if args.check_only and not args.check_since:
         parser.error("--check-only requires --check-since")
@@ -194,6 +266,7 @@ def main() -> None:
     rev = resolve(product, args.ref)
     if args.check_since:
         check_range(product, args.check_since, rev)
+    check_layout(product, rev)
     if args.check_only:
         return
     test_commit = resolve(ROOT, "HEAD")
@@ -202,17 +275,19 @@ def main() -> None:
     if objects(ROOT, test_tree, TEST_ROOTS) != manifest["test_trees"]:
         raise SystemExit("Test/data trees differ from suite.json")
     if objects(product, rev, SOURCE_PATHS) != manifest["source_objects"]:
-        raise SystemExit(
-            "Product source differs from the recorded suite. Choose the matching --ref."
-        )
+        if not args.candidate:
+            raise SystemExit(
+                "Product source differs from suite.json. Choose the matching --ref or explicitly use --candidate."
+            )
+        print("Testing a candidate outside the recorded source pairing.", flush=True)
     print(f"Source {rev}\nTests  {test_commit}", flush=True)
     with tempfile.TemporaryDirectory(prefix="criterion-loom-suite-") as folder:
         dest = Path(folder)
         export(
             product, rev, (*SOURCE_PATHS, "README.md", "README.ja.md", "LICENSE"), dest
         )
-        export(ROOT, test_tree, TEST_ROOTS, dest)
-        run_tests(dest, manifest, args.offline)
+        export(ROOT, test_tree, (*TEST_ROOTS, "suite.json"), dest)
+        run_tests(dest, manifest, args.offline, args.contracts)
 
 
 if __name__ == "__main__":

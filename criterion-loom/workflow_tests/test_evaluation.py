@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from semantic_guard_workflow.evaluation import evaluate_fixture_tree
+from workflow_tests.evaluation import evaluate_fixture_tree
 
 FIXTURE_ROOT = Path(__file__).parent / "fixtures"
 

@@ -5,12 +5,13 @@ import re
 import unittest
 from pathlib import Path
 
-from semantic_guard_workflow import evaluation
-from semantic_guard_workflow.evaluation import DEFAULT_FIXTURE_ROOT, evaluate_fixture_tree
+import semantic_guard_workflow
+from workflow_tests import evaluation
+from workflow_tests.evaluation import DEFAULT_FIXTURE_ROOT, evaluate_fixture_tree
 from semantic_guard_workflow.rule_mapping import enrich_finding_mapping, infer_rule_id
 from semantic_guard_workflow.rules import RULES, RULES_BY_ID
 
-PACKAGE = Path(evaluation.__file__).resolve().parent
+PACKAGE = Path(semantic_guard_workflow.__file__).resolve().parent
 
 # Needs a recorded morphology analysis, which the strict/relaxed replay below skips.
 # Its policy is asserted by the direction-binding tests.

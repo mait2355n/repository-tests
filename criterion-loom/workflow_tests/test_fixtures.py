@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from semantic_guard_workflow.core import audit_diff, audit_plan, audit_request, finish_check, understand_target
-from semantic_guard_workflow.evaluation import _FixtureMorphologyProvider
+from workflow_tests.evaluation import _FixtureMorphologyProvider
 
 FIXTURE_ROOT = Path(__file__).parent / "fixtures"
 

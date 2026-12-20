@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from semantic_guard_workflow.core import audit_plan, audit_request
-from semantic_guard_workflow.evaluation import DEFAULT_FIXTURE_ROOT
+from workflow_tests.evaluation import DEFAULT_FIXTURE_ROOT
 from semantic_guard_workflow.plan_audit import _deliverable_item_count
 from semantic_guard_workflow.request_direction_binding import direction_binding_contract_violations
 from semantic_guard_workflow.request_signals import _has_quality_constraint_evidence
