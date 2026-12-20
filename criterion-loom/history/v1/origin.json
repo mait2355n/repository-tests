@@ -1,0 +1,29 @@
+{
+  "repository": "mait2355n/criterion-loom",
+  "commit": "d6de1ac230a45fc3556ddefc88e0cc4e398c302d",
+  "git_blobs": {
+    "scripts/capture_legacy_baseline.py": "84a2e7e16a63a3abe1ad111603e6759566ae087e",
+    "scripts/legacy_request_adapter.py": "e65515efc9c7226c8d5c06120123faebc2da10ab",
+    "scripts/render_verification_projection.py": "35d33ef06ad66d7aa173ae552f3e1dd232185e92",
+    "scripts/validate_engineering_rule_pack.py": "a566c67bdf97846af8cd4436036cca43dd369bb7",
+    "scripts/validate_verification_source.py": "bd36245beabe067b729439da7b5799a0dd7f221c",
+    "scripts/verify_lean_workflows.py": "3997dfed7353712f9e5adf0e4805dbb2ade0b5e8",
+    "scripts/verify_packaged_contracts.py": "295f2d5d3aaab394e4b374b2544e32c3536cf063",
+    "validation/canonical-release-verification-2026-07-17.json": "565717be6d919d9fb5fcfe2f0d201855ee5c856c",
+    "validation/engineering-rule-pack.candidate.json": "ee96d7daf903b13c92a001993789b244dc1dd67d",
+    "validation/engineering-rule-pack.schema.json": "84de2b386b191694d26ce5bd286f76bfc0a97027",
+    "validation/hosted-canonical-release-verification-2026-07-17.json": "058bf9eccae57b0f432a1046b3b49b728db74f6c",
+    "validation/integrated-verification-2026-07-16.json": "d88b5bed8c266a7ea43fb389d2447fe40e336aa1",
+    "validation/legacy-shadow-known-defects-2026-07-16.json": "7420078423306bfe49830ce7d459e562f4bd0382",
+    "validation/lifecycle-profile-registry.candidate.json": "53da24af9496cbe242e7ab15a2f2aa3cfb794aaa",
+    "validation/local-contract-verification-2026-07-16.json": "562b666a0165228fe1488ab53208c53611aca2f6",
+    "validation/real-nlp-smoke-2026-07-16.json": "f9d3e9284b513846520742e79e7d8554fbcac2fa",
+    "validation/verification-gap-register.json": "4499833e95c0466c6443075649c97b8da7c9a2a4",
+    "validation/verification-gap-register.schema.json": "787d92018ba64c6fc03d41c73829b9084a30b6ed",
+    "validation/verification-matrix.md": "f5cd8e99b2c9650d4ad4ba988fd7c7680c595668",
+    "validation/verification-source.generated.md": "af8ddc2369eb3e1a725b5dbb2e8051e31dc59f6a",
+    "validation/verification-source.json": "357b858f12cf31fd8fdbfe0d2e6802b0223a9dc2",
+    "validation/verification-source.schema.json": "0ea9c86c4ff04b8f09b6f20243014cfa90f909b4",
+    "validation/verification-validation-result.schema.json": "79203cdc597218e3bc306c990625765f14fe1773"
+  }
+}
