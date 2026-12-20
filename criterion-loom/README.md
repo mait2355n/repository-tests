@@ -33,3 +33,13 @@ uv run --no-project --python 3.13 criterion-loom/run.py ../criterion-loom --ref 
 ## 版の更新
 
 本体の依存ファイルのGitオブジェクトが一致する限り、対応する別のコミットも検査できる。新しい版を取り込むときは対象の試験と入力例を更新し、`suite.json` の対応版、各ディレクトリのGitツリーID、期待件数を合わせて更新する。試験本文に適用されるライセンスは [LICENSE](LICENSE) に記載した。
+
+## 共通語彙との連携
+
+[Work Vocabulary](https://github.com/mait2355n/work-vocabulary) のうち8モジュールを同梱する本体用の[連携試験](check_work_vocabulary.py)。本体の候補 `70ef5cf` には `work-vocabulary.lock.json` と `scripts/work_vocabulary.py` がある。この版はローカルの候補で、公開中の本体だけでは取得できない場合がある。語彙側の[単独試験](../work-vocabulary/)には本体は不要。
+
+```sh
+uv run --no-project --python 3.13 criterion-loom/check_work_vocabulary.py ../criterion-loom ../work-vocabulary --ref 70ef5cf
+```
+
+一時複製の中で、本体に記録した版、語彙側のコミット、同梱ファイルの中身を照合する。上流だけが進んだ場合、未コミットの編集、書き込み途中の失敗、明示更新と元の版への復帰、必要なモジュールの欠落、範囲外の依存、Lean 版の不一致を調べる。元のリポジトリの履歴は変更しない。
