@@ -36,7 +36,13 @@ uv run --no-project --python 3.13 criterion-loom/check_distribution.py ../criter
 
 ## 版の対応と更新
 
-[suite.json](suite.json) に照合した本体のコミット、ソースと試験の Git オブジェクト、期待件数を記録した。`--ref` で本体のコミットを選べる。対象のソースが記録と異なる場合、既定では実行前に停止する。`--candidate` は新しい本体を試すための明示指定で、試験側の整合性と件数の検査は維持する。
+[suite.json](suite.json) の `source_objects` に本体の各対象パスの Git オブジェクト ID、`test_trees` に試験側の ID を記録した。履歴をまとめても、対象の内容が同じなら同じ組合せとして照合できる。`--ref` で本体のコミットを選べる。対象のソースが記録と異なる場合、既定では実行前に停止する。`--candidate` は新しい本体を試すための明示指定で、試験側の整合性と件数の検査は維持する。
+
+実行時の出力には本体と試験のコミット ID がそれぞれ `Source` と `Tests` に残る。手元の試験の版を本体の CI がいつ採用したか調べるには、両方の履歴がある状態で試験リポジトリのルートから次を実行する。先頭がこの版を取り入れたコミットで、後から別の版に替えた場合はその変更も表示される。
+
+```sh
+git -C ../criterion-loom log --reverse --format="%H %s" -S"$(git rev-parse HEAD)" -- .github/workflows/ci.yml
+```
 
 本体の [CI](https://github.com/mait2355n/criterion-loom/blob/main/.github/workflows/ci.yml) は、このリポジトリの [ワークフロー](../.github/workflows/criterion-loom.yml) と試験を同じコミットに固定して呼ぶ。CI は変更候補も調べる。新しい組合せを記録する際は、期待値の変更理由を確認し、対応するファイルと `suite.json` を一緒に更新する。
 
