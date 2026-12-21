@@ -36,6 +36,11 @@ REQUIRED_MEMBERS = {
     f"{PACKAGE}/paths.py",
     f"{PACKAGE}/consultation.py",
     f"{ASSETS}/examples/consultation.json",
+    f"{PACKAGE}/vocabulary.py",
+    f"{PACKAGE}/guidance.py",
+    f"{ASSETS}/docs/work-vocabulary/lock.json",
+    f"{ASSETS}/docs/work-vocabulary/catalog.json",
+    f"{ASSETS}/docs/work-vocabulary/examples.json",
     f"{PACKAGE}/migration.py",
     f"{PACKAGE}/code_notes.py",
     f"{PACKAGE}/code_notes.py.cc.md",
@@ -840,6 +845,19 @@ def verify(args: argparse.Namespace, report: dict, run_dir: Path) -> None:
             {"案": "橋", "発案者": "編集者", "発言": "e1"},
             {"案": "水車", "発案者": "製図係", "発言": "e5"},
         ]
+        report["guidance"] = execute(
+            "from continuity_concentrator.cli import main\n"
+            "raise SystemExit(main(['guide', '--text', '「採用する」は引用しただけです']))"
+        )
+        guide = report["guidance"]
+        assert_application_result(guide, "guide")
+        lock = json.loads((source_root / "docs/work-vocabulary/lock.json").read_bytes())
+        assert guide["data"]["advisory_only"] is True
+        assert guide["data"]["source"]["commit"] == lock["commit"]
+        assert guide["data"]["items"][0]["key"] == "voice"
+        guided = execute("from continuity_concentrator.cli import main\nraise SystemExit(main(['demo','--guide']))")
+        assert guided["data"].pop("guidance")["items"][0]["key"] == "alternatives"
+        assert guided == preview
         report["legacy_names"] = execute("from continuity_concentrator.cli import main\nraise SystemExit(main(['names']))")
         if report["legacy_names"].get("schema_version") != "continuity-naming/v0":
             raise AssertionError("Installed names command returned the wrong contract.")

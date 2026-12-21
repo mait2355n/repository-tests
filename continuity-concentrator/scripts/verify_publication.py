@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 import yaml
 
-DIRECTORIES = ("src", "tests", "docs", "examples", "scripts", "skills", "plugins", ".github")
+DIRECTORIES = ("src", "tests", "tools", "docs", "examples", "scripts", "skills", "plugins", ".github")
 TOP_FILES = ("README.md", "CONTRIBUTING.md", "pyproject.toml", "uv.lock", ".gitignore")
 SECTIONS = {"役割", "構成", "入出力", "守る条件", "依存・関連", "変更時の確認", "未確認"}
 PATTERNS = {
