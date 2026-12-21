@@ -50,11 +50,11 @@ jobs:
           set -euo pipefail
           test "$(git -C product rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git -C suites rev-parse HEAD)" = "$EXPECTED_SUITE"
-          args=()
+          set -- suites/continuity-concentrator/run.py product --python "$PYTHON_MINOR"
           if [[ "$PYTHON_MINOR" == "3.13" ]]; then
-            args+=(--save-dist dist)
+            set -- "$@" --save-dist dist
           fi
-          python suites/continuity-concentrator/run.py product --python "$PYTHON_MINOR" "${args[@]}"
+          python "$@"
       - name: Retain only the checked distributions and their manifest
         if: matrix.python == '3.13'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
