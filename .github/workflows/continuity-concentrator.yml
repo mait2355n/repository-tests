@@ -1,0 +1,65 @@
+name: Continuity Concentrator
+on:
+  workflow_call:
+    inputs:
+      suite_ref:
+        description: Full commit of the companion suite selected by the product
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ['3.11', '3.13']
+        include:
+          - os: ubuntu-latest
+            python: '3.12'
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: product
+          persist-credentials: false
+      - name: Check out the selected tests
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: mait2355n/repository-tests
+          ref: ${{ inputs.suite_ref }}
+          path: suites
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install uv
+        run: python -m pip install "uv==0.10.10"
+      - name: Check both revisions and exercise the public interfaces
+        shell: bash
+        env:
+          EXPECTED_SUITE: ${{ inputs.suite_ref }}
+          PYTHON_MINOR: ${{ matrix.python }}
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C suites rev-parse HEAD)" = "$EXPECTED_SUITE"
+          args=()
+          if [[ "$PYTHON_MINOR" == "3.13" ]]; then
+            args+=(--save-dist dist)
+          fi
+          python suites/continuity-concentrator/run.py product --python "$PYTHON_MINOR" "${args[@]}"
+      - name: Retain only the checked distributions and their manifest
+        if: matrix.python == '3.13'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: continuity-concentrator-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

@@ -4,6 +4,7 @@
 
 | 本体 | 試験 | 内容 |
 |---|---|---|
+| [continuity-concentrator](https://github.com/mait2355n/continuity-concentrator) | [試験の実行と対応版](continuity-concentrator/) | 原文の保存と再開、訂正と参照元、CLI・MCP、配布物 |
 | [criterion-loom](https://github.com/mait2355n/criterion-loom) | [試験の実行と対応版](criterion-loom/) | 方向判定、日本語の決定履歴、入力の検証、作業手順 |
 | [work-vocabulary](https://github.com/mait2355n/work-vocabulary) | [試験の実行と対応版](work-vocabulary/) | 共通語彙、採否規則、辞書と検索索引 |
 
